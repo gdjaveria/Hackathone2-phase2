@@ -1,0 +1,280 @@
+openapi: 3.0.3
+info:
+  title: Todo API
+  description: API for managing user tasks in the Todo application
+  version: 1.0.0
+servers:
+  - url: http://localhost:8000
+    description: Development server
+  - url: https://api.todoapp.com
+    description: Production server
+paths:
+  /api/v1/tasks:
+    get:
+      summary: Get all tasks
+      description: Retrieve a list of all tasks for the authenticated user
+      responses:
+        '200':
+          description: A list of tasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Task'
+        '401':
+          description: Unauthorized - user not authenticated
+    post:
+      summary: Create a new task
+      description: Create a new task for the authenticated user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTaskRequest'
+      responses:
+        '201':
+          description: Task created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '400':
+          description: Bad request - invalid input
+        '401':
+          description: Unauthorized - user not authenticated
+        '422':
+          description: Validation error - input failed validation
+
+  /api/v1/tasks/{id}:
+    get:
+      summary: Get a specific task
+      description: Retrieve a specific task by its ID
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            example: 1
+          description: The ID of the task to retrieve
+      responses:
+        '200':
+          description: The requested task
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '401':
+          description: Unauthorized - user not authenticated
+        '404':
+          description: Task not found
+    put:
+      summary: Update a task
+      description: Update an existing task with new information
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            example: 1
+          description: The ID of the task to update
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTaskRequest'
+      responses:
+        '200':
+          description: Task updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '400':
+          description: Bad request - invalid input
+        '401':
+          description: Unauthorized - user not authenticated
+        '404':
+          description: Task not found
+        '422':
+          description: Validation error - input failed validation
+    delete:
+      summary: Delete a task
+      description: Delete a specific task by its ID
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            example: 1
+          description: The ID of the task to delete
+      responses:
+        '204':
+          description: Task deleted successfully
+        '401':
+          description: Unauthorized - user not authenticated
+        '404':
+          description: Task not found
+
+  /api/v1/tasks/{id}/toggle-complete:
+    patch:
+      summary: Toggle task completion status
+      description: Toggle the completion status of a specific task
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            example: 1
+          description: The ID of the task to toggle
+      responses:
+        '200':
+          description: Task completion status toggled successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '401':
+          description: Unauthorized - user not authenticated
+        '404':
+          description: Task not found
+
+  /api/v1/health:
+    get:
+      summary: Health check
+      description: Check if the service is running and healthy
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+  /api/v1/ready:
+    get:
+      summary: Readiness check
+      description: Check if the service is ready to accept requests
+      responses:
+        '200':
+          description: Service is ready
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadyResponse'
+
+components:
+  schemas:
+    Task:
+      type: object
+      required:
+        - id
+        - title
+        - completed
+        - created_at
+        - updated_at
+        - user_id
+      properties:
+        id:
+          type: integer
+          description: Unique identifier for the task
+          example: 1
+        title:
+          type: string
+          description: Title of the task
+          maxLength: 255
+          example: "Buy groceries"
+        description:
+          type: string
+          description: Optional description of the task
+          maxLength: 1000
+          example: "Need to buy milk, bread, and eggs"
+          nullable: true
+        completed:
+          type: boolean
+          description: Whether the task is completed
+          example: false
+        created_at:
+          type: string
+          format: date-time
+          description: Timestamp when the task was created
+          example: "2023-10-05T14:48:00.000Z"
+        updated_at:
+          type: string
+          format: date-time
+          description: Timestamp when the task was last updated
+          example: "2023-10-05T14:48:00.000Z"
+        user_id:
+          type: integer
+          description: ID of the user who owns this task
+          example: 1
+          
+    CreateTaskRequest:
+      type: object
+      required:
+        - title
+      properties:
+        title:
+          type: string
+          description: Title of the task
+          maxLength: 255
+          minLength: 1
+          example: "Buy groceries"
+        description:
+          type: string
+          description: Optional description of the task
+          maxLength: 1000
+          example: "Need to buy milk, bread, and eggs"
+          nullable: true
+        user_id:
+          type: integer
+          description: ID of the user creating this task
+          example: 1
+
+    UpdateTaskRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          description: Updated title of the task
+          maxLength: 255
+          minLength: 1
+          example: "Buy groceries"
+        description:
+          type: string
+          description: Updated description of the task
+          maxLength: 1000
+          example: "Need to buy milk, bread, and eggs"
+          nullable: true
+        completed:
+          type: boolean
+          description: Updated completion status of the task
+          example: true
+
+    HealthResponse:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          description: Health status of the service
+          enum: [healthy]
+          example: "healthy"
+
+    ReadyResponse:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          description: Readiness status of the service
+          enum: [ready]
+          example: "ready"
